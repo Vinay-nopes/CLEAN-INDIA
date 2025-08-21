@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, viewport-fit=cover"
+/>
+<title>Eco App — Rewards</title>
+
+<!-- ===========================
+     0) FONTS & META
+=========================== -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap"
+  rel="stylesheet"
+/>
+
+<style>
+/* =========================================================
+   1) CSS RESET + ROOT TOKENS
+   ---------------------------------------------------------
+   - Keep body scrollable (fixes your "page not scrolling")
+   - Design tokens for consistent theming
+   ========================================================= */
+
+:root {
+  /* brand + system colors */
+  --text: #ffffff;
+  --text-dim: rgba(255, 255, 255, 0.8);
+  --bg-grad-top: rgba(255, 153, 51, 0.9);
+  --bg-grad-mid: rgba(255, 255, 255, 0.85);
+  --bg-grad-bot: rgba(19, 136, 8, 0.9);
+
+  --card-bg: rgba(15, 15, 25, 0.45);
+  --card-border: rgba(255, 255, 255, 0.18);
+  --shadow: rgba(0, 0, 0, 0.35);
+
+  --accent: #ffcc00; /* used for highlights (gold) */
+  --positive: #7cf58a; /* success green */
+  --warning: #ffae42; /* amber/orange */
+  --muted: rgba(255, 255, 255, 0.12);
+
+  /* radii */
+  --r-card: 24px;
+  --r-pill: 999px;
+  --r-sm: 12px;
+
+  /* timing + motion */
+  --t-fast: 150ms;
+  --t-med: 280ms;
+  --t-slow: 380ms;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* gradients */
+  --aurora: linear-gradient(120deg, #ff9933 0%, #138808 55%, #ffffff 110%);
+  --glass: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+}
+
+/* Basic reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--text);
+  background: linear-gradient(
+    to bottom,
+    var(--bg-grad-top),
+    var(--bg-grad-mid),
+    var(--bg-grad-bot)
+  );
+  font-family: "Poppins", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu,
+    "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    sans-serif;
+  line-height: 1.35;
+  /* IMPORTANT: allow scrolling on the whole page */
+  overflow-y: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Reduce motion support */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   2) BACKGROUND CANVAS + OVERLAY
+   ---------------------------------------------------------
+   - Canvas is fixed and non-interactive
+   - Does NOT block clicks
+   ========================================================= */
+
+#smokeCanvas {
+  position: fixed; /* fixed to viewport so it doesn't create layout issues */
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -2;
+  pointer-events: none; /* crucial: never block interactions */
+}
+
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.12);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* =========================================================
+   3) APP SHELL (NAV, CONTAINER)
+   ---------------------------------------------------------
+   - Topbar is sticky (mobile-friendly)
+   - Container has reasonable widths with padding
+   ========================================================= */
+
+.app {
+  min-height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: var(--glass);
+  border-bottom: 1px solid var(--muted);
+  padding: 12px max(16px, env(safe-area-inset-left))
+    12px max(16px, env(safe-area-inset-right));
+}
+
+.topbar-inner {
+  max-width: 1200px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--aurora);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+.brand-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-actions {
+  display: inline-flex;
+  gap: 10px;
+}
+
+/* Buttons */
+.btn {
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-bg-hover: rgba(255, 255, 255, 0.16);
+  --btn-ring: rgba(255, 255, 255, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--muted);
+  background: var(--btn-bg);
+  color: var(--text);
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  border-radius: var(--r-pill);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--t-med) var(--ease), transform var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+  will-change: transform;
+  user-select: none;
+}
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--btn-ring);
+}
+.btn:hover {
+  background: var(--btn-bg-hover);
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  --btn-bg: linear-gradient(120deg, #ff9933 0%, #138808 100%);
+  --btn-bg-hover: linear-gradient(120deg, #ffa84d 0%, #26a31a 100%);
+  border: none;
+  color: #13151a;
+}
+
+.btn-muted {
+  opacity: 0.9;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--muted);
+  color: var(--text-dim);
+}
+
+/* =========================================================
+   4) PAGE CONTENT WRAPPER
+   ---------------------------------------------------------
+   - Centers content & provides responsive gutters
+   - Main card block looks "app-like"
+   ========================================================= */
+
+.page {
+  flex: 1 0 auto;
+  padding: 24px max(16px, env(safe-area-inset-left))
+    80px max(16px, env(safe-area-inset-right));
+}
+
+.container {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.card {
+  border-radius: var(--r-card);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 20px 60px var(--shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+/* Header area inside the main card */
+.card-header {
+  padding: 28px 28px 0 28px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  text-align: center;
+}
+.hero h1 {
+  font-size: clamp(1.5rem, 2.6vw + 1rem, 2.4rem);
+  line-height: 1.15;
+  margin: 0;
+}
+.hero p {
+  color: var(--text-dim);
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+/* Sticky summary bar under the hero (shows total kg & actions) */
+.summary-bar {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-top: 1px dashed var(--muted);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+.summary-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.summary-kg {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+.summary-kg strong {
+  color: #fff;
+}
+
+/* content body where scratch grid lives */
+.card-body {
+  padding: 20px 16px 28px 16px;
+}
+
+/* =========================================================
+   5) SCRATCH CARDS GRID
+   ---------------------------------------------------------
+   - Responsive auto-fit grid
+   - Each card is self-contained
+   - z-index & pointer-events tuned so buttons are clickable
+   ========================================================= */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+}
+
+/* scratch card shell */
+.scratch {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--card-border);
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 320px;
+  transition: transform var(--t-med) var(--ease), box-shadow var(--t-med) var(--ease);
+}
+.scratch:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
+}
+
+/* top info strip */
+.scratch-top {
+  position: relative;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: center;
+}
+.scratch-top .tier-pill {
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--muted);
+  border-radius: var(--r-pill);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+/* body area containing reward content + scratch layer */
+.scratch-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12px 12px 0 12px;
+}
+
+/* reward content (underneath the scratch layer canvas) */
+.reward {
+  position: relative;
+  z-index: 1; /* sits under the canvas until scratched away */
+  display: grid;
+  place-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 10px;
+  width: 100%;
+  max-width: 260px;
+  min-height: 180px;
+  border-radius: 14px;
+  background: radial-gradient(
+    120px 120px at 50% 45%,
+    rgba(255, 255, 255, 0.18),
+    rgba(255, 255, 255, 0.05)
+  );
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.45);
+}
+.reward img {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+.reward .r-title {
+  font-weight: 700;
+  font-size: 1.06rem;
+}
+.reward .r-prize {
+  font-size: 1.1rem;
+  color: var(--positive);
+  font-weight: 700;
+}
+
+/* the scratch layer (canvas) that hides reward until scratched */
+.scratch-layer {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(260px, 88%);
+  height: 200px;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 2; /* sits above reward content but below tooltips & controls */
+  /* Ensure it never blocks clicks to footer buttons below the card */
+  pointer-events: auto;
+  touch-action: none; /* we handle touch/pointer ourselves */
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.35);
+}
+
+/* the <canvas> inside the scratch-layer wrapper */
+.scratch-layer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* footer with claim / view button */
+.scratch-footer {
+  padding: 12px 14px 16px 14px;
+  display: grid;
+  gap: 8px;
+}
+.scratch-footer .statusline {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.actions .btn {
+  flex: 1 1 auto;
+}
+
+/* locked state */
+.scratch.locked {
+  filter: grayscale(0.2) contrast(0.9);
+  opacity: 0.85;
+}
+.scratch.locked .scratch-layer {
+  cursor: not-allowed;
+}
+.scratch.locked .actions .btn {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* disabled button */
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* claimed state embellishment */
+.claimed-ribbon {
+  position: absolute;
+  top: 10px;
+  left: -40px;
+  transform: rotate(-28deg);
+  background: var(--accent);
+  color: #222;
+  padding: 6px 56px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  z-index: 5; /* on top of everything */
+}
+
+/* =========================================================
+   6) MODAL (REWARD DETAILS)
+   ---------------------------------------------------------
+   - Accessible modal with ESC/overlay click to close
+   ========================================================= */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.modal.show {
+  display: grid;
+}
+.modal-card {
+  width: min(520px, 92vw);
+  border-radius: var(--r-card);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+  animation: modalIn var(--t-slow) var(--ease);
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 0 16px;
+}
+.modal-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.modal-close {
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-size: 1.8rem;
+  padding: 6px 10px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.modal-body {
+  padding: 10px 16px 20px 16px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.modal-body img {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+}
+.modal-body p {
+  color: var(--text-dim);
+}
+
+.modal-foot {
+  padding: 0 16px 16px 16px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* =========================================================
+   7) SMALL UTILITIES
+   ========================================================= */
+
+hr.sep {
+  border: 0;
+  border-top: 1px dashed var(--muted);
+  margin: 8px 0 0 0;
+  opacity: 0.8;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 10px;
+  justify-items: start;
+  margin-top: 6px;
+}
+.kv b {
+  color: #fff;
+}
+
+/* spacing helpers */
+.mt-6 { margin-top: 6px; }
+.mt-8 { margin-top: 8px; }
+.mt-10 { margin-top: 10px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+
+</style>
+</head>
+<body>
+<canvas id="smokeCanvas"></canvas>
+<div class="bg-overlay" aria-hidden="true"></div>
+
+<div class="app" id="app">
+  <!-- ===========================
+       TOP BAR
+  ============================ -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true"></div>
+        <div class="brand-title">Eco App — Rewards</div>
+      </div>
+      <nav class="nav-actions">
+        <a class="btn btn-muted" href="index.html" id="btnProfile" title="Profile">Profile</a>
+        <button class="btn btn-primary" id="btnHowItWorks" type="button">How it works</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===========================
+       PAGE CONTENT
+  ============================ -->
+  <main class="page">
+    <div class="container">
+      <section class="card">
+        <header class="card-header">
+          <div class="hero">
+            <h1>Your Eco Rewards</h1>
+            <p>
+              Track your impact and unlock prizes for every kilogram saved from landfills.
+              Scratch to reveal the reward, then claim it to save in your wallet.
+            </p>
+          </div>
+
+          <div class="summary-bar">
+            <div class="summary-left">
+              <span class="badge" id="badgeLevel">Level: Explorer</span>
+              <span class="summary-kg" id="summaryKg">
+                You have disposed <strong>0 kg</strong> so far.
+              </span>
+            </div>
+            <div class="summary-right">
+              <button class="btn" id="btnReset">Reset Scratch/Claims</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="card-body">
+          <!-- GRID WILL BE POPULATED BY JS -->
+          <div class="grid" id="grid"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ===========================
+     MODAL (Reward details)
+============================ -->
+<div class="modal" id="rewardModal" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="modal-card" role="document">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Congratulations!</div>
+      <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <img id="modalImg" alt="" />
+      <p id="modalMsg">You unlocked a reward.</p>
+      <div class="kv">
+        <b>Tier:</b> <span id="modalTierText">—</span>
+        <b>Prize:</b> <span id="modalPrizeText">—</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" id="modalOk">Awesome!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========================================================================
+   JAVASCRIPT
+   ------------------------------------------------------------------------
+   Goals:
+   - Fix scroll issues (done by CSS: body is scrollable; canvas pointer-events none)
+   - Scratch logic with pointer events (desktop + mobile)
+   - Unlock tiers by userWeight (set to 11 kg by default)
+   - Claim / View buttons work & persist in localStorage
+   - Modal for reward reveal
+   - Reset button for testing
+   ======================================================================== */
+
+/* ------------------------------------------------------------------------
+   0) UTILITIES
+------------------------------------------------------------------------ */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function clamp(n, min, max) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function formatKg(kg) {
+  return `${kg} kg`;
+}
+
+function storageGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
+
+/* ------------------------------------------------------------------------
+   1) BACKGROUND SMOKE (simple particles)
+   - Fixed, non-blocking
+------------------------------------------------------------------------ */
+
+(function smoke() {
+  const cvs = document.getElementById("smokeCanvas");
+  const ctx = cvs.getContext("2d", { alpha: true });
+  let particles = [];
+
+  function resize() {
+    cvs.width = innerWidth;
+    cvs.height = innerHeight;
+  }
+  addEventListener("resize", resize, { passive: true });
+  resize();
+
+  class Particle {
+    constructor() {
+      this.reset(true);
+    }
+    reset(init = false) {
+      this.x = Math.random() * cvs.width;
+      this.y = init ? Math.random() * cvs.height : cvs.height + Math.random() * 80;
+      this.r = Math.random() * 42 + 14;
+      this.vy = - (Math.random() * 0.6 + 0.2);
+      this.alpha = Math.random() * 0.25 + 0.05;
+      this.fade = Math.random() * 0.0015 + 0.0006;
+    }
+    step() {
+      this.y += this.vy;
+      this.alpha -= this.fade;
+      if (this.alpha <= 0 || this.y + this.r < -20) {
+        this.reset();
+      }
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(255,255,255,${this.alpha.toFixed(3)})`;
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function init(n = 48) {
+    particles = Array.from({ length: n }, () => new Particle());
+  }
+  init();
+
+  function animate() {
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    particles.forEach((p) => {
+      p.step();
+      p.draw();
+    });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+/* ------------------------------------------------------------------------
+   2) APP STATE
+------------------------------------------------------------------------ */
+
+/**
+ * User total weight (change this for testing)
+ * With 11 kg -> unlock 1, 5, 10 kg tiers.
+ */
+let userWeight = 11;
+
+/**
+ * Reward tiers
+ * - id: unique key
+ * - weight: unlock threshold (kg)
+ * - title/prize/message/image: shown in card & modal
+ */
+const rewardTiers = [
+  {
+    id: "reward-1kg",
+    weight: 1,
+    title: "First Step Eco-Hero!",
+    prize: "Free Municipal Water Voucher",
+    message:
+      "You took your first step toward a greener planet! Enjoy a voucher for free municipal water.",
+    image: "https://img.icons8.com/color/96/water.png",
+  },
+  {
+    id: "reward-5kg",
+    weight: 5,
+    title: "Eco-Champion Badge!",
+    prize: "5% Off Electricity Bill",
+    message:
+      "Fantastic work! Your efforts earn you a 5% discount on your next electricity bill. Keep shining!",
+    image: "https://img.icons8.com/color/96/flash-on.png",
+  },
+  {
+    id: "reward-10kg",
+    weight: 10,
+    title: "Green Thumb Award!",
+    prize: "Eco-Friendly T-Shirt",
+    message:
+      "You're making a real difference! Claim your exclusive Eco-Friendly T-shirt to show off your commitment.",
+    image: "https://img.icons8.com/color/96/t-shirt.png",
+  },
+  {
+    id: "reward-15kg",
+    weight: 15,
+    title: "Tree Planter!",
+    prize: "₹100 Donation in your name",
+    message:
+      "Your dedication helps! We'll donate ₹100 in your name to a tree-planting initiative. Grow green!",
+    image: "https://img.icons8.com/color/96/deciduous-tree.png",
+  },
+  {
+    id: "reward-20kg",
+    weight: 20,
+    title: "Recycling Master!",
+    prize: "20% Off Composting Kit",
+    message:
+      "Excellent! Get 20% off a home composting kit and turn your waste into garden gold.",
+    image: "https://img.icons8.com/color/96/recycle.png",
+  },
+  {
+    id: "reward-25kg",
+    weight: 25,
+    title: "Sustainability Star!",
+    prize: "Reusable Shopping Bag Set",
+    message: "Fantastic milestone! Enjoy a stylish set of reusable bags.",
+    image: "https://img.icons8.com/color/96/shopping-bag.png",
+  },
+  {
+    id: "reward-50kg",
+    weight: 50,
+    title: "Half-Centurion Eco-Hero!",
+    prize: "2-Month Eco-Magazine Subscription",
+    message:
+      "You’re halfway to greatness! Dive deeper into sustainability with a 2-month magazine subscription.",
+    image: "https://img.icons8.com/color/96/magazine.png",
+  },
+  {
+    id: "reward-75kg",
+    weight: 75,
+    title: "Conservationist Pro!",
+    prize: "Personalized Steel Water Bottle",
+    message:
+      "Quench your thirst for good! Get a personalized reusable water bottle.",
+    image: "https://img.icons8.com/color/96/water-bottle.png",
+  },
+  {
+    id: "reward-100kg",
+    weight: 100,
+    title: "Centurion of Cleanliness!",
+    prize: "Free Entry to Eco-Fair",
+    message:
+      "Incredible achievement! Celebrate your 100 kg milestone with free entry to an eco-fair!",
+    image: "https://img.icons8.com/color/96/party.png",
+  },
+  {
+    id: "reward-110kg",
+    weight: 110,
+    title: "Grand Eco-Master!",
+    prize: "Special Goodies Basket",
+    message:
+      "A monumental effort! Receive a basket filled with premium eco-goodies.",
+    image: "https://img.icons8.com/color/96/gift.png",
+  },
+];
+
+/* localStorage keys */
+const KEY_SCRATCHED = "ecoapp.scratched";
+const KEY_CLAIMED = "ecoapp.claimed";
+
+/* persisted state */
+let scratched = storageGet(KEY_SCRATCHED, {}); // { [id]: true }
+let claimed = storageGet(KEY_CLAIMED, {});     // { [id]: true }
+
+/* ------------------------------------------------------------------------
+   3) RENDER LOGIC
+------------------------------------------------------------------------ */
+
+const grid = document.getElementById("grid");
+const summaryKg = document.getElementById("summaryKg");
+const badgeLevel = document.getElementById("badgeLevel");
+
+function computeLevel(kg) {
+  if (kg >= 100) return "Legend";
+  if (kg >= 50) return "Master";
+  if (kg >= 25) return "Pro";
+  if (kg >= 10) return "Advocate";
+  if (kg >= 5) return "Explorer";
+  return "Rookie";
+}
+
+function renderSummary() {
+  summaryKg.innerHTML = `You have disposed <strong>${formatKg(
+    userWeight
+  )}</strong> so far.`;
+  badgeLevel.textContent = `Level: ${computeLevel(userWeight)}`;
+}
+
+function cardTemplate(tier, isUnlocked, isScratched, isClaimed) {
+  const statusText = !isUnlocked
+    ? `Locked — unlocks at ${formatKg(tier.weight)}`
+    : isClaimed
+      ? "Already claimed — tap View to revisit"
+      : isScratched
+        ? "Revealed — claim now to save it"
+        : "Scratch to reveal your prize";
+
+  // Buttons state
+  const claimDisabled = !isUnlocked || !isScratched || isClaimed;
+  const viewDisabled = !isUnlocked || (!isScratched && !isClaimed);
+
+  return `
+    <article class="scratch ${isUnlocked ? "" : "locked"}" data-id="${tier.id}">
+      ${isClaimed ? `<div class="claimed-ribbon">CLAIMED</div>` : ""}
+      <div class="scratch-top">
+        <span class="tier-pill">${tier.weight} kg Reward</span>
+      </div>
+      <div class="scratch-body">
+        <div class="reward" aria-hidden="${!isScratched}">
+          <img src="${tier.image}" alt="" />
+          <div class="r-title">${tier.title}</div>
+          <div class="r-prize">${tier.prize}</div>
+        </div>
+        <div class="scratch-layer" data-unlocked="${isUnlocked}" data-scratched="${isScratched}">
+          <canvas></canvas>
+        </div>
+      </div>
+      <div class="scratch-footer">
+        <div class="statusline">${statusText}</div>
+        <div class="actions">
+          <button class="btn btn-primary btn-claim" ${claimDisabled ? "disabled" : ""}>${
+            isClaimed ? "Claimed" : "Claim"
+          }</button>
+          <button class="btn btn-muted btn-view" ${viewDisabled ? "disabled" : ""}>View</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderGrid() {
+  grid.innerHTML = rewardTiers
+    .map((tier) => {
+      const unlocked = userWeight >= tier.weight;
+      const isScratched = !!scratched[tier.id];
+      const isClaimed = !!claimed[tier.id];
+      return cardTemplate(tier, unlocked, isScratched, isClaimed);
+    })
+    .join("");
+
+  // After HTML exists, initialize canvases for unlocked & not-scratched
+  $$(".scratch").forEach((card) => {
+    const tierId = card.getAttribute("data-id");
+    const layer = $(".scratch-layer", card);
+    const canvas = $("canvas", layer);
+    const unlocked = layer.getAttribute("data-unlocked") === "true";
+    const isScratched = layer.getAttribute("data-scratched") === "true";
+
+    if (canvas && unlocked && !isScratched) {
+      initScratchCanvas(canvas, tierId);
+    } else if (canvas && (isScratched || !unlocked)) {
+      // Fill layer fully for not-scratched/unlocked states; if already scratched,
+      // hide the layer entirely so it doesn't block
+      prepareScratchCanvas(canvas);
+      if (isScratched) {
+        // hide the whole layer so clicks pass through
+        layer.style.display = "none";
+      } else {
+        // locked -> keep opaque cover
+        drawOpaqueCover(canvas);
+      }
+    }
+  });
+
+  // Wire buttons
+  $$(".btn-claim").forEach((btn) =>
+    btn.addEventListener("click", onClaimClick)
+  );
+  $$(".btn-view").forEach((btn) => btn.addEventListener("click", onViewClick));
+}
+
+/* ------------------------------------------------------------------------
+   4) SCRATCH CANVAS
+   - pointer events (mouse + touch)
+   - erase circles, compute cleared % to trigger "scratched"
+   - lower threshold to ~35% so it's easier
+------------------------------------------------------------------------ */
+
+function prepareScratchCanvas(canvas) {
+  // Make canvas match its CSS box
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(10, Math.round(rect.width));
+  canvas.height = Math.max(10, Math.round(rect.height));
+}
+
+function drawOpaqueCover(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  // nice metallic grey with subtle noise stripes
+  const grd = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grd.addColorStop(0, "#8f8f8f");
+  grd.addColorStop(1, "#6b6b6b");
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // diagonal hatch
+  ctx.globalAlpha = 0.06;
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 2;
+  const step = 10;
+  for (let x = -canvas.height; x < canvas.width; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + canvas.height, canvas.height);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function initScratchCanvas(canvas, tierId) {
+  prepareScratchCanvas(canvas);
+  drawOpaqueCover(canvas);
+
+  const ctx = canvas.getContext("2d");
+  let drawing = false;
+
+  // We'll erase by drawing transparent circles
+  function scratchAt(x, y) {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.arc(x, y, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  function clearedPercent() {
+    const { width, height } = canvas;
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let transparent = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] === 0) transparent++;
+    }
+    const total = width * height;
+    return (transparent / total) * 100;
+  }
+
+  // pointer helpers
+  function getXY(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (e.touches && e.touches.length) {
+      return {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top,
+      };
+    }
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  const onDown = (e) => {
+    e.preventDefault();
+    drawing = true;
+    const { x, y } = getXY(e);
+    scratchAt(x, y);
+  };
+  const onMove = (e) => {
+    if (!drawing) return;
+    e.preventDefault();
+    const { x, y } = getXY(e);
+    scratchAt(x, y);
+  };
+  const onUp = (e) => {
+    if (!drawing) return;
+    drawing = false;
+    // compute cleared area; threshold 35% for better UX
+    const pct = clearedPercent();
+    if (pct >= 35) {
+      // mark scratched & hide the layer wrapper to allow clicks beneath
+      scratched[tierId] = true;
+      storageSet(KEY_SCRATCHED, scratched);
+      const layer = canvas.closest(".scratch-layer");
+      if (layer) {
+        layer.style.display = "none";
+      }
+      // enable Claim/View buttons and update status text
+      const card = canvas.closest(".scratch");
+      if (card) {
+        const status = $(".statusline", card);
+        const btnClaim = $(".btn-claim", card);
+        const btnView = $(".btn-view", card);
+        if (status) status.textContent = "Revealed — claim now to save it";
+        if (btnClaim) btnClaim.disabled = false;
+        if (btnView) btnView.disabled = false;
+        // show modal automatically on first reveal
+        const tier = rewardTiers.find((t) => t.id === tierId);
+        if (tier) showRewardModal(tier);
+      }
+    }
+  };
+
+  // Support mouse + touch + pointer events
+  canvas.addEventListener("mousedown", onDown);
+  canvas.addEventListener("mousemove", onMove);
+  addEventListener("mouseup", onUp);
+
+  canvas.addEventListener("touchstart", onDown, { passive: false });
+  canvas.addEventListener("touchmove", onMove, { passive: false });
+  canvas.addEventListener("touchend", onUp);
+
+  // Safety: if pointer leaves the canvas while pressing, still finalize
+  canvas.addEventListener("mouseleave", onUp);
+}
+
+/* ------------------------------------------------------------------------
+   5) BUTTON HANDLERS (CLAIM / VIEW)
+------------------------------------------------------------------------ */
+
+function onClaimClick(e) {
+  const btn = e.currentTarget;
+  const card = btn.closest(".scratch");
+  if (!card) return;
+
+  const tierId = card.getAttribute("data-id");
+  const layerHidden = $(".scratch-layer", card)?.style.display === "none";
+
+  // Only allow claim if scratched
+  if (!scratched[tierId] && !layerHidden) {
+    btn.disabled = true;
+    setTimeout(() => (btn.disabled = false), 200); // bounce
+    return;
+  }
+
+  // Set claimed
+  claimed[tierId] = true;
+  storageSet(KEY_CLAIMED, claimed);
+
+  // UI updates
+  btn.textContent = "Claimed";
+  btn.disabled = true;
+
+  const viewBtn = $(".btn-view", card);
+  if (viewBtn) viewBtn.disabled = false;
+
+  const status = $(".statusline", card);
+  if (status) status.textContent = "Already claimed — tap View to revisit";
+
+  // Ribbon
+  if (!$(".claimed-ribbon", card)) {
+    const rib = document.createElement("div");
+    rib.className = "claimed-ribbon";
+    rib.textContent = "CLAIMED";
+    card.prepend(rib);
+  }
+}
+
+function onViewClick(e) {
+  const card = e.currentTarget.closest(".scratch");
+  if (!card) return;
+  const tierId = card.getAttribute("data-id");
+  const tier = rewardTiers.find((t) => t.id === tierId);
+  if (!tier) return;
+
+  showRewardModal(tier);
+}
+
+/* ------------------------------------------------------------------------
+   6) MODAL LOGIC
+------------------------------------------------------------------------ */
+
+const rewardModal = document.getElementById("rewardModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalImg = document.getElementById("modalImg");
+const modalMsg = document.getElementById("modalMsg");
+const modalTierText = document.getElementById("modalTierText");
+const modalPrizeText = document.getElementById("modalPrizeText");
+const modalClose = document.getElementById("modalClose");
+const modalOk = document.getElementById("modalOk");
+
+function showRewardModal(tier) {
+  modalTitle.textContent = tier.title;
+  modalMsg.textContent = tier.message;
+  modalImg.src = tier.image;
+  modalImg.alt = tier.prize;
+  modalTierText.textContent = `${tier.weight} kg Reward`;
+  modalPrizeText.textContent = tier.prize;
+
+  rewardModal.classList.add("show");
+  rewardModal.setAttribute("aria-hidden", "false");
+}
+
+function hideRewardModal() {
+  rewardModal.classList.remove("show");
+  rewardModal.setAttribute("aria-hidden", "true");
+}
+
+rewardModal.addEventListener("click", (e) => {
+  if (e.target === rewardModal) hideRewardModal();
+});
+modalClose.addEventListener("click", hideRewardModal);
+modalOk.addEventListener("click", hideRewardModal);
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && rewardModal.classList.contains("show")) {
+    hideRewardModal();
+  }
+});
+
+/* ------------------------------------------------------------------------
+   7) TOPBAR BUTTONS (DEMO)
+------------------------------------------------------------------------ */
+
+document.getElementById("btnHowItWorks").addEventListener("click", () => {
+  const msg =
+    "Earn rewards as your total disposed kg crosses each tier.\n" +
+    "1) Scratch an unlocked card to reveal the prize.\n" +
+    "2) Claim to save it in your wallet (persists on this device).\n" +
+    "Use the Reset button to clear scratch/claim state for testing.";
+  alert(msg);
+});
+document.getElementById("btnProfile").addEventListener("click", (e) => {
+  e.preventDefault();
+  alert("Profile page is not wired in this demo.");
+});
+
+/* ------------------------------------------------------------------------
+   8) RESET BUTTON
+------------------------------------------------------------------------ */
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  if (
+    confirm(
+      "This will clear all scratched and claimed states on this device. Continue?"
+    )
+  ) {
+    scratched = {};
+    claimed = {};
+    storageSet(KEY_SCRATCHED, scratched);
+    storageSet(KEY_CLAIMED, claimed);
+    renderGrid();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+
+/* ------------------------------------------------------------------------
+   9) INITIALIZE APP
+------------------------------------------------------------------------ */
+
+function init() {
+  // show summary
+  renderSummary();
+  // build cards
+  renderGrid();
+  // ensure page scroll works: (no special JS needed; CSS already allows)
+  // but we can add a long tail if viewport is huge
+  // (grid naturally grows with cards)
+}
+
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
