@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste Distribution Analysis</title>
+    
+    <!-- Include Chart.js and the datalabels plugin from a CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+    <!-- Import a modern font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS for enhanced aesthetics */
+        :root {
+            --background-color: #1e2025;
+            --card-color: #2a2d35;
+            --primary-text-color: #e1e1e1;
+            --secondary-text-color: #a0a0a0;
+            --shadow-light: rgba(45, 48, 56, 0.5);
+            --shadow-dark: rgba(20, 22, 26, 0.5);
+        }
+
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: var(--background-color);
+            color: var(--primary-text-color);
+            overflow: hidden; /* Hide scrollbars */
+        }
+
+        /* The card that holds the chart and title */
+        .card {
+            background: var(--card-color);
+            padding: 30px 40px;
+            border-radius: 20px;
+            /* Neumorphic shadow effect for depth */
+            box-shadow: 10px 10px 20px var(--shadow-dark), -10px -10px 20px var(--shadow-light);
+            text-align: center;
+            max-width: 90vw;
+            width: 700px;
+            /* Smooth transition for resizing */
+            transition: all 0.3s ease;
+        }
+
+        .card-title {
+            font-size: 1.75rem; /* Larger, more prominent title */
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 25px;
+            color: var(--primary-text-color);
+        }
+
+        /* The container for the canvas to maintain aspect ratio */
+        .chart-container {
+            position: relative;
+            max-width: 450px;
+            margin: 0 auto; /* Center the chart container within the card */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- A card element to contain the chart for better presentation -->
+    <div class="card">
+        <h1 class="card-title">Percentage Distribution of Waste Types</h1>
+        <div class="chart-container">
+            <canvas id="wastePieChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // --- Chart Configuration and Data ---
+
+        // 1. Data and colors from the image
+        const wasteLabels = ['Biodegradable Waste', 'Non-Biodegradable', 'Hazardous Waste', 'Other Waste'];
+        const wasteData = [40.0, 30.0, 20.0, 10.0];
+        const wasteColors = ['#6a0dad', '#b82583', '#d9534f', '#f7a729'];
+
+        // 2. Get the canvas element
+        const ctx = document.getElementById('wastePieChart').getContext('2d');
+        
+        // 3. Register the datalabels plugin globally
+        Chart.register(ChartDataLabels);
+
+        // 4. Create the new chart object with enhanced options
+        const myPieChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: wasteLabels,
+                datasets: [{
+                    data: wasteData,
+                    backgroundColor: wasteColors,
+                    // Subtle border to separate slices
+                    borderColor: '#2a2d35',
+                    borderWidth: 4,
+                    // This makes the slice "pop out" on hover
+                    hoverOffset: 25, 
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    // Disable the default legend as labels are clear enough
+                    legend: {
+                        display: false
+                    },
+                    // Disable the default title since we have a styled HTML title
+                    title: {
+                        display: false
+                    },
+                    // Configure the datalabels plugin for better readability
+                    datalabels: {
+                        formatter: (value) => value.toFixed(1) + '%',
+                        color: '#ffffff',
+                        font: {
+                            weight: '600',
+                            size: 16,
+                            family: 'Poppins'
+                        },
+                        // Add a subtle shadow to the text to make it stand out
+                        textStrokeColor: 'rgba(0,0,0,0.4)',
+                        textStrokeWidth: 2,
+                    },
+                    // Customize the tooltips that appear on hover
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleFont: { size: 16, weight: 'bold', family: 'Poppins' },
+                        bodyFont: { size: 14, family: 'Poppins' },
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: false, // Hide the small color box in the tooltip
+                        callbacks: {
+                            // Customize tooltip text
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed !== null) {
+                                    label += context.parsed.toFixed(1) + '%';
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

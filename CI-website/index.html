@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile</title>
+    
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /*
+        ==========================================================================
+        1. MODERN AESTHETIC DESIGN SYSTEM (CSS VARIABLES)
+        ==========================================================================
+        */
+        :root {
+            /* Colors & Gradients */
+            --color-text-primary: #FFFFFF; 
+            --color-text-secondary: #E0E0E0;
+            --glow-color: rgba(255, 255, 255, 0.7);
+            --text-shadow: 0 0 8px var(--glow-color);
+            --aurora-gradient: linear-gradient(90deg, #FF9933, #138808, #FFFFFF, #FF9933);
+
+            /* Typography */
+            --font-family-base: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-size-base: 16px;
+            --font-size-lg: 1.125rem;
+            --font-size-xl: 1.75rem; /* Increased title size */
+            --font-weight-regular: 400;
+            --font-weight-semibold: 600;
+
+            /* Spacing & Sizing */
+            --spacing-sm: 0.75rem;
+            --spacing-md: 1.25rem;
+            --spacing-lg: 2rem;
+            --spacing-xl: 2.5rem;
+            --container-width: 960px;
+
+            /* Borders & Effects */
+            --border-radius-md: 18px;
+            --border-radius-pill: 50px;
+            --transition-smooth: all 0.3s ease-out;
+        }
+
+        /*
+        ==========================================================================
+        2. CSS RESET & KEYFRAMES
+        ==========================================================================
+        */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        @keyframes fadeInSlideUp {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes aurora-flow {
+            to { background-position: 200% center; }
+        }
+
+        /*
+        ==========================================================================
+        3. BACKGROUND & CENTERING LAYOUT
+        ==========================================================================
+        */
+        body {
+            font-family: var(--font-family-base);
+            color: var(--color-text-primary);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden; /* Prevent horizontal scroll from animations */
+        }
+
+        .background-container {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(255, 153, 51, 0.8), rgba(255, 255, 255, 0.7), rgba(19, 136, 8, 0.8));
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        #smokeCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.2); }
+
+        /*
+        ==========================================================================
+        4. FLOATING PROFILE CARD & ENTRANCE ANIMATIONS
+        ==========================================================================
+        */
+        .page-wrapper {
+            position: relative; z-index: 10;
+            max-width: var(--container-width);
+            padding: var(--spacing-lg) var(--spacing-md);
+            display: flex; flex-direction: column;
+            gap: var(--spacing-lg);
+            background: transparent;
+        }
+
+        /* Staggered Animations */
+        .main-header, .profile-card__left, .profile-card__right, .main-footer {
+            opacity: 0; /* Start hidden */
+            animation: fadeInSlideUp 0.7s ease-out forwards;
+        }
+        .main-header { animation-delay: 0.1s; }
+        .profile-card__left { animation-delay: 0.3s; }
+        .profile-card__right { animation-delay: 0.4s; }
+        .main-footer { animation-delay: 0.5s; }
+
+        .main-nav, .button-group { display: flex; justify-content: flex-end; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; }
+        .profile-card { display: flex; gap: var(--spacing-xl); width: 100%; }
+        .profile-card__left { flex: 0 0 35%; display: flex; flex-direction: column; gap: var(--spacing-lg); }
+        .profile-card__right { flex: 1 1 65%; display: flex; flex-direction: column; gap: var(--spacing-lg); }
+        
+        /*
+        ==========================================================================
+        5. AESTHETIC COMPONENTS & TEXT EFFECTS
+        ==========================================================================
+        */
+        /* Profile Picture with 3D Hover Effect */
+        .profile-picture {
+            position: relative;
+            transform-style: preserve-3d;
+            transition: var(--transition-smooth);
+        }
+        .profile-picture:hover { transform: perspective(1000px) rotateY(5deg) rotateX(2deg) scale(1.05); }
+
+        .profile-picture__img {
+            width: 100%; height: auto; display: block;
+            border-radius: var(--border-radius-md);
+            filter: drop-shadow(0 8px 15px rgba(0,0,0,0.3));
+        }
+
+        .profile-picture__badge {
+            position: absolute; top: -20px; left: -20px; width: 60px;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+            transition: transform 0.4s cubic-bezier(0.68, -0.6, 0.32, 1.6);
+        }
+        .profile-picture:hover .profile-picture__badge { transform: rotate(-15deg) scale(1.15); }
+        
+        /* Animated Gradient Text */
+        .profile-section__title {
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-bold);
+            background: var(--aurora-gradient);
+            background-size: 200% auto;
+            color: #FFF;
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: aurora-flow 4s linear infinite;
+            text-shadow: none; /* Remove standard shadow to let gradient shine */
+        }
+        
+        /* Interactive List Items */
+        .data-list { list-style: none; font-size: var(--font-size-lg); color: var(--color-text-secondary); text-shadow: var(--text-shadow); }
+        .rewards-list { list-style-type: decimal; list-style-position: inside; }
+        .data-list li {
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: var(--transition-smooth);
+        }
+        .data-list li:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--color-text-primary);
+        }
+        
+        /*
+        ==========================================================================
+        6. MODERN ANIMATED BUTTONS
+        ==========================================================================
+        */
+        .btn {
+            position: relative;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05); /* Very subtle background */
+            color: var(--color-text-primary);
+            text-decoration: none;
+            border: none;
+            border-radius: var(--border-radius-pill);
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-semibold);
+            text-shadow: var(--text-shadow);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            z-index: 1;
+        }
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px;
+            width: calc(100% + 4px);
+            height: calc(100% + 4px);
+            background: var(--aurora-gradient);
+            background-size: 200% auto;
+            border-radius: var(--border-radius-pill);
+            z-index: -1;
+            opacity: 0.5;
+            transition: var(--transition-smooth);
+        }
+        .btn:hover::before {
+            opacity: 1;
+            animation: aurora-flow 2s linear infinite;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .btn:active { transform: translateY(0); }
+
+        /*
+        ==========================================================================
+        7. RESPONSIVE DESIGN
+        ==========================================================================
+        */
+        @media (max-width: 992px) { .profile-card { gap: var(--spacing-lg); } body { align-items: flex-start; padding: var(--spacing-lg) 0; } }
+        @media (max-width: 600px) { .page-wrapper { margin: 0; padding: var(--spacing-md); } .main-nav, .main-footer .button-group { justify-content: center; } .profile-card { flex-direction: column; } body { align-items: flex-start; padding: var(--spacing-md) 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="background-container">
+        <canvas id="smokeCanvas"></canvas>
+        <div class="overlay"></div>
+    </div>
+
+    <div class="page-wrapper">
+        <header class="main-header" role="banner">
+            <nav class="main-nav" aria-label="Main Navigation">
+                <a href="leaderboard.html" class="btn" role="button">Ranks</a>
+                <a href="rewards.html" class="btn" role="button">Rewards</a>
+                <a href="map.html" class="btn" role="button">Map</a>
+                <a href="weighttracking.html" class="btn" role="button">Weights</a>
+                <a href="profile.html" class="btn" role="button">Home</a>
+            </nav>
+        </header>
+
+        <main class="profile-card" role="main">
+            <section class="profile-card__left" aria-labelledby="profile-achievements-title">
+                <figure class="profile-picture">
+                    <img src="pfp.webp" alt="A scenic landscape representing the user's profile." class="profile-picture__img">
+                    <img src="logopng.webp" alt="Gold tier user badge." class="profile-picture__badge">
+                </figure>
+                
+                <div class="profile-section">
+                    <h2 id="profile-achievements-title" class="profile-section__title">Achievements</h2>
+                    <ul class="data-list achievements-list">
+                        <li>5kg-date</li>
+                        <li>10kg-date</li>
+                    </ul>
+                </div>
+
+                <div class="button-group">
+                    <a href="calender.html" class="btn" role="button">Streak</a>
+                    <a href="leaderboard.html" class="btn" role="button">P-Rank</a>
+                </div>
+            </section>
+
+            <section class="profile-card__right" aria-labelledby="profile-details-title">
+                <div class="profile-section">
+                    <h2 id="profile-details-title" class="profile-section__title">Details</h2>
+                    <ul class="data-list details-list">
+                        <li><strong>Name:</strong> Vin</li>
+                        <li><strong>Area:</strong> Hubli</li>
+                        <li><strong>Age:</strong> 20</li>
+                    </ul>
+                </div>
+                <div class="profile-section">
+                    <h2 class="profile-section__title">Rewards Won</h2>
+                    <ol class="data-list rewards-list">
+                        <li>coupon</li>
+                        <li>free water</li>
+                        <li>10% off EB</li>
+                    </ol>
+                </div>
+            </section>
+        </main>
+
+        <footer class="main-footer" role="contentinfo">
+            <div class="button-group" aria-label="Social Media Sharing">
+                <a href="#" class="btn" role="button">share</a>
+                <a href="#" class="btn" role="button">facebook</a>
+                <a href="#" class="btn" role="button">Snapchat</a>
+                <a href="#" class="btn" role="button">Instagram</a>
+            </div>
+        </footer>
+    </div>
+
+<script>
+/* SMOKE EFFECT CANVAS LOGIC (UNCHANGED) */
+const canvas = document.getElementById('smokeCanvas');
+const ctx = canvas.getContext('2d');
+let particlesArray;
+function initCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', initCanvas);
+initCanvas();
+class Particle {
+    constructor(){
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + Math.random() * 100;
+        this.size = Math.random() * 60 + 20;
+        this.speedY = Math.random() * -1 - 0.5;
+        this.color = 'rgba(255,255,255,' + Math.random() * 0.2 + ')';
+        this.alpha = Math.random() * 0.3 + 0.05;
+        this.fade = Math.random() * 0.002 + 0.001;
+    }
+    update(){
+        this.y += this.speedY;
+        if(this.alpha > 0) this.alpha -= this.fade;
+        else {
+            this.x = Math.random() * canvas.width;
+            this.y = canvas.height + Math.random() * 100;
+            this.alpha = Math.random() * 0.3 + 0.05;
+        }
+    }
+    draw(){
+        ctx.beginPath();
+        ctx.fillStyle = this.color.replace(/[\d.]+\)$/g, this.alpha + ')');
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+function initParticles(){
+    particlesArray = [];
+    const numberOfParticles = 50;
+    for(let i = 0; i < numberOfParticles; i++){
+        particlesArray.push(new Particle());
+    }
+}
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particlesArray.forEach(particle => {
+        particle.update();
+        particle.draw();
+    });
+    requestAnimationFrame(animate);
+}
+initParticles();
+animate();
+</script>
+
+</body>
+</html>
